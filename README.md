@@ -1,165 +1,95 @@
-# Find User by Phone Number Scripts
+# Find User by Phone Number
 
-This repository contains PowerShell scripts to find which Entra ID (Azure AD) us   Account Status: Enabled
-```
+PowerShell script to troubleshoot SMS sign-in uniqueness issues in Entra ID (Azure AD). When you encounter errors enabling SMS sign-in for a user because another user already has that phone number enabled for SMS sign-in, this script helps you find who has it.
 
-## 📄 CSV Export
+## Use Case
 
-You can optionally export search results to a CSV file by using the `-ExportToCsv` switch:
+When enabling SMS sign-in for a phone number, you may get an error if another user already has that number registered for SMS sign-in. This script helps you:
+- Find which user currently has the phone number registered
+- Check if SMS sign-in is enabled for that number
+- Identify duplicate phone numbers across users
+- Resolve uniqueness conflicts before enabling SMS sign-in
 
-```powershell
-.\Find-UserByPhoneNumber.ps1 -PhoneNumber "+1 555-123-4567" -ExportToCsv
-```
+## Features
 
-This will create a file named `PhoneNumberSearchResults_YYYYMMDD_HHMMSS.csv` with all matching results.
+- Phone number normalization for flexible matching
+- Search through Mobile, Office, and Alternate Mobile phone numbers
+- Filter by SMS sign-in status to find conflicts
+- Optional CSV export for documentation
+- Progress reporting for large tenants
+- Clean table output
 
-## 🔧 Troubleshootingas a specific phone number registered as an authentication method.
+## Prerequisites
 
-## 📋 Scripts
-
-### 1. `Find-UserByPhoneNumber.ps1` (Full-Featured)
-Advanced script with comprehensive features:
-- ✅ Detailed progress reporting with percentage complete
-- ✅ Include disabled users option
-- ✅ Filter by SMS sign-in status
-- ✅ Phone number normalization for flexible matching
-- ✅ Comprehensive error handling
-- ✅ Optional CSV export
-- ✅ Colored output for better readability
-- ✅ Phone type identification (Mobile, Office, Alternate Mobile)
-
-### 2. `Find-UserByPhone-Simple.ps1` (Basic Version)
-Streamlined version for quick searches:
-- ✅ Basic phone number search functionality
-- ✅ Minimal dependencies
-- ✅ Quick and easy to use
-
-## 🚀 Prerequisites
-
-### PowerShell Modules
-Install the required Microsoft Graph PowerShell modules:
-
+**PowerShell Modules:**
 ```powershell
 Install-Module Microsoft.Graph.Authentication
 Install-Module Microsoft.Graph.Users
 Install-Module Microsoft.Graph.Identity.SignIns
 ```
 
-### Permissions
-You need the following Microsoft Graph API permissions:
-- `User.Read.All` - To read user information
-- `UserAuthenticationMethod.Read.All` - To read authentication methods
+**Required Permissions:**
+- `User.Read.All`
+- `UserAuthenticationMethod.Read.All`
 
-## 📖 Usage
+## Usage
 
-### Full-Featured Script
-
+**Find who has a phone number (typical troubleshooting scenario):**
 ```powershell
-# Basic search (enabled users only)
 .\Find-UserByPhoneNumber.ps1 -PhoneNumber "+1 555-123-4567"
+```
 
-# Include disabled users in search
+**Find who has SMS sign-in enabled for a number:**
+```powershell
+.\Find-UserByPhoneNumber.ps1 -PhoneNumber "+1 555-123-4567" -SmsSignInOnly
+```
+
+**Additional options:**
+```powershell
+# Include disabled users (they may still hold the phone number)
 .\Find-UserByPhoneNumber.ps1 -PhoneNumber "+1 555-123-4567" -IncludeDisabled
 
-# Show only users with SMS sign-in enabled
-.\Find-UserByPhoneNumber.ps1 -PhoneNumber "+1 555-123-4567" -SmsSignInOnly
-
-# Export results to CSV
+# Export results to CSV for documentation
 .\Find-UserByPhoneNumber.ps1 -PhoneNumber "+1 555-123-4567" -ExportToCsv
 
-# Combine options
+# Combine options to find all users (including disabled) with SMS sign-in enabled
 .\Find-UserByPhoneNumber.ps1 -PhoneNumber "+1 555-123-4567" -IncludeDisabled -SmsSignInOnly -ExportToCsv
 ```
 
-### Simple Script
-
-```powershell
-.\Find-UserByPhone-Simple.ps1 -PhoneNumber "+1 555-123-4567"
-```
-
-## 📱 Supported Phone Number Formats
-
-The scripts can handle various phone number formats:
+**Supported phone number formats:**
 - `+1 555-123-4567`
 - `555-123-4567`
 - `5551234567`
 - `+44 20 7946 0958`
 - `(555) 123-4567`
 
-## 🔍 What Gets Searched
+## Output
 
-The scripts search through all registered authentication methods and find phone numbers registered as:
-- **Mobile** phone numbers
-- **Office** phone numbers
-- **Alternate Mobile** phone numbers
-
-## 📊 Output Information
-
-When a match is found, you'll see:
-- User's Display Name
-- User Principal Name (UPN)
-- User ID (GUID)
-- The matching phone number
-- Phone type (Mobile, Office, Alternate Mobile)
-- SMS sign-in status
-- Account status (Enabled/Disabled)
-
-## 🎯 Example Output
+Results are displayed in a table format:
 
 ```
-Searching for phone number: +1 555-123-4567
-Configuration:
-   - Include Disabled: False
-   - SMS Sign-In Only: False
-   - Export to CSV: False
-
-Already connected to Microsoft Graph
-   Tenant: 12345678-1234-1234-1234-123456789012
-   Account: admin@contoso.com
-
-Retrieving users from Entra ID...
-   Found 1,250 users to search
-
-Searching through user authentication methods...
-
-Search Results:
-   Found 1 matching user(s):
-
-Display Name  UPN                      Phone Number     Phone Type       SMS Sign-In         Account Status
-------------  ---                      ------------     ----------       -----------         --------------
-John Doe      john.doe@contoso.com     +1 555-123-4567  Mobile           notAllowedByPolicy  Enabled
+Display Name  UPN                      Phone Number     Phone Type  SMS Sign-In         Account Status
+------------  ---                      ------------     ----------  -----------         --------------
+John Doe      john.doe@contoso.com     +1 555-123-4567  Mobile      notAllowedByPolicy  Enabled
 ```
 
-##  Troubleshooting
+## Troubleshooting
 
-### Common Issues
+**Module errors:** Run the install commands above
 
-1. **Module not found errors**
-   ```powershell
-   Install-Module Microsoft.Graph.Authentication
-   Install-Module Microsoft.Graph.Users
-   Install-Module Microsoft.Graph.Identity.SignIns
-   ```
+**Permission errors:** Ensure you have Global Reader or equivalent permissions
 
-2. **Permission errors**
-   - Ensure you have Global Reader or equivalent permissions
-   - Contact your Entra ID administrator to grant required permissions
+**No results:** 
+- Try different phone number formats (with/without country code, spaces, dashes)
+- Use `-IncludeDisabled` - a disabled account may still hold the phone number
 
-3. **Connection issues**
-   - Check internet connectivity
-   - Verify Microsoft Graph API availability
-   - Try disconnecting and reconnecting: `Disconnect-MgGraph` then run the script again
+**SMS sign-in conflict:** If you find a user with SMS sign-in enabled for the number, you'll need to:
+1. Remove SMS sign-in from the existing user
+2. Or remove the phone number from the existing user
+3. Then enable SMS sign-in for the intended user
 
-### Performance Notes
+**Performance:** Large tenants (>10,000 users) may take several minutes
 
-- Large tenants (>10,000 users) may take several minutes to complete
-- The script shows progress updates every 50 users processed
-- Consider running during off-peak hours for large environments
-
-## 📝 License
+## License
 
 This project is provided as-is for educational and administrative purposes.
-
-## 🤝 Contributing
-
-Feel free to submit issues, fork the repository, and create pull requests for any improvements.
